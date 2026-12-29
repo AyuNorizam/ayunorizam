@@ -92,7 +92,7 @@ class Auni {
     this.inner = add(this.headMesh.geometry, new THREE.MeshBasicMaterial({ color: '#4a100f', side: THREE.BackSide }), head, false); this.inner.receiveShadow = false;
     const cav = add(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshBasicMaterial({ color: '#4a100f', side: THREE.BackSide }), head, false); cav.position.set(0, -.52, .60); cav.scale.set(.34, .27, .25);
     const teethG = new THREE.CapsuleGeometry(.045, .20, 6, 16); teethG.rotateZ(Math.PI / 2);
-    { const p = teethG.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * .6 - 1.5 * p.getX(i) ** 2); teethG.computeVertexNormals(); }
+    { const p = teethG.attributes.position; for (let i = 0; i < p.count; i++) { const x2 = p.getX(i) ** 2; p.setZ(i, p.getZ(i) * .6 - 1.5 * x2); p.setY(i, p.getY(i) + 1.6 * x2); } teethG.computeVertexNormals(); }
     this.teeth = add(teethG, new THREE.MeshStandardMaterial({ color: '#fffaf2', roughness: .3, emissive: '#fff4e6', emissiveIntensity: .25 }), head, false); this.teeth.position.set(0, -.425, .80);
     this.tongue = add(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ color: '#d9606a', roughness: .4, emissive: '#7a1f28', emissiveIntensity: .5 }), head, false); this.tongue.scale.set(.15, .06, .12); this.tongue.position.set(0, -.62, .66);
 
@@ -209,7 +209,7 @@ class Auni {
   }
   face({ blink = 0, open = 0, wide = .2, smile = .6, pucker = 0, lookX = 0, lookY = 0, brow = 0, squint = 0, t = 0 }) {
     const U = this.U; U.mW.value = wide; U.mO.value = open; U.mS.value = smile; U.mP.value = pucker; U.sm.value = clamp(smile * .8 + squint * .5, 0, 1.2); U.tm.value = t; this.look.value.set(lookX, lookY);
-    this.teeth.visible = this.tongue.visible = open > .05; this.teeth.position.y = -.470 + open * .035 + smile * .004; this.teeth.scale.x = clamp(wide / .22, .5, 1.15); this.tongue.position.y = -.60 - open * .075;
+    this.teeth.visible = this.tongue.visible = open > .05; this.teeth.position.y = -.462 - smile * .0345 + open * .040 - .010 * (1 - open * .5) + .045 - Math.min(.048, open * .075); // a thin strip under the upper lip this.teeth.scale.x = clamp(wide / .22, .5, 1.15); this.tongue.position.y = -.60 - open * .075;
     for (const i of [0, 1]) { this.lids[i].rotation.x = -.65 + lookY * -.25 + blink * 1.05 + squint * .08; this.lids[i].rotation.z = (i ? -1 : 1) * .07 * (1 - blink); this.lowLids[i].rotation.x = .80 - blink * .28 - squint * .22; this.brows[i].position.y = brow * .055 - blink * .012; this.brows[i].rotation.z = 0; }
   }
 }
