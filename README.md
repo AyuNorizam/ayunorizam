@@ -1,13 +1,14 @@
 # Jom Belajar Nombor 1–10 Bersama Auni!
 
-A 3D animated counting film for preschoolers in Bahasa Melayu (1920×1080, 24 fps, ~108 s).
+A 3D animated counting film for preschoolers in Bahasa Melayu (1920×1080, 24 fps, ~116 s).
 Every shot is real 3D geometry with one rigged character, rendered with Three.js.
 
 | Path | What it is |
 |---|---|
 | `tools/sculpt.py` | Sculpts Auni (head, hands, clothes, hair strands) as 3D volumes and exports `assets/auni.*` |
 | `tools/voice.py`, `tools/retime.py` | Malay voice-over, transcription check, word timings and lip-sync → `voice.wav`, `timeline.json` |
-| `tools/music.py` | Original music and sound effects, mixed under the voice → `mix.wav` |
+| `tools/import_voice.py`, `tools/lipsync.py` | Swaps in a recorded voice-over of `skrip/skrip-elevenlabs.txt` and re-times the scenes and lip-sync to it |
+| `tools/music.py` | Original music and sound effects, mixed under the voice → `mix.wav` (`--no-voice` → `music_fx.wav`) |
 | `src/auni.js` | Character rig: skin, eyes, lids, lips, hair, arm IK, fingers |
 | `src/props.js`, `src/worlds.js` | Counting objects, 3D numbers; classroom, garden, sea, sky, night sky |
 | `src/director.js` | Timeline: acting, gaze, cameras, counting sync, transitions. **Edit this to change scenes** |
@@ -29,4 +30,4 @@ Regenerating the character or audio also needs Python with `numpy scipy scikit-i
 
 ## Credits
 
-Voice: Supertonic 3 (Supertone). Lettering: Fredoka (SIL OFL). 3D engine: Three.js (MIT). Music and effects are original.
+Voice: recorded with ElevenLabs (the first version used Supertonic 3, which `voice.py` still generates). Lettering: Fredoka (SIL OFL). 3D engine: Three.js (MIT). Music and effects are original.
