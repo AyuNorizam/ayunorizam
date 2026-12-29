@@ -22,7 +22,7 @@ export function mat(o = {}) {
       .replace('#include <color_fragment>', `#include <color_fragment>\n${fcolor}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${fnormal}`)
       .replace('#include <opaque_fragment>', `
-        vec3 aoT=${sss ? 'mix(vec3(.42,.16,.10),vec3(1.),vAo)' : 'vec3(vAo)'};
+        vec3 aoT=${sss ? 'mix(vec3(.62,.30,.21),vec3(1.),vAo)' : 'vec3(vAo)'};
         outgoingLight*=mix(vec3(1.),aoT*${sss ? 'vec3(1.)' : 'vec3(vAo*.35+.65)'},.9);
         ${sss ? `float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6);
         outgoingLight+=diffuseColor.rgb*vec3(1.,.40,.26)*(fr*.30+.05)*${sss.toFixed(2)}*vAo;` : `float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=diffuseColor.rgb*fr*.22*vAo;`}
@@ -32,8 +32,8 @@ export function mat(o = {}) {
   m.customProgramCacheKey = () => vhead + vbody + fhead + fcolor + fnormal + fend + sss + ao;
   return m;
 }
-export const SKIN = '#cb8b62';
-const HAIR = '#24140f';
+export const SKIN = '#f0b896';
+const HAIR = '#38231b';
 
 export async function loadAuni(base) {
   const man = await (await fetch(base + 'auni.json')).json(), buf = await (await fetch(base + 'auni.bin')).arrayBuffer();
@@ -57,12 +57,12 @@ class Auni {
     const mouth = `uniform float mW,mO,mS,mP,sm;
       // signed distance-ish to the lip opening, in rest-pose head space
       vec3 mouthD(vec2 p){ float x=p.x/mW, a=abs(x), k=1.-x*x; float c=-.462+mS*.115*(x*x-.30);
-        float up=c+mO*.045*max(k,0.)-.010*exp(-x*x*22.)*(1.-mO*.5), lo=c-mO*.20*pow(max(k,0.),.62);
+        float up=c+mO*.040*pow(max(k,0.),.5)-.010*exp(-x*x*22.)*(1.-mO*.5), lo=c-mO*.185*pow(max(k,0.),.50);
         float din=min(up-p.y,p.y-lo); return vec3(a<1.?din:-1.,up,lo); }`;
     const add = (g, m, p = body, sh = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = true; o.frustumCulled = false; p.add(o); return o; };
 
     // ---- head
-    const head = this.head = new THREE.Group(); this.neckPivot = new THREE.Group(); this.neckPivot.position.set(0, -.72, -.08); body.add(this.neckPivot); head.position.set(0, .72, .08); this.neckPivot.add(head);
+    const head = this.head = new THREE.Group(); this.neckPivot = new THREE.Group(); this.neckPivot.position.set(0, -.72, -.08); body.add(this.neckPivot); head.position.set(0, .47, .08); this.neckPivot.add(head);
     const skinMat = extra => mat({ color: SKIN, rough: .52, sss: 1, env: .75, ...extra });
     const faceDeform = `
       { float jaw=smoothstep(-.44,-.62,position.y)*smoothstep(.0,.35,position.z); transformed.y-=jaw*mO*.075; transformed.z-=jaw*mO*.02;
@@ -73,13 +73,13 @@ class Auni {
       fcolor: `
         float face=smoothstep(.35,.7,vP.z); vec3 md=mouthD(vP.xy); if(face>.5&&md.x>0.&&mO>.02) discard;
         float ax=abs(vP.x);
-        float bl=exp(-(pow((ax-.47)/.19,2.)+pow((vP.y+.29)/.14,2.)))*face; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.24,.17),bl*.34);
+        float bl=exp(-(pow((ax-.47)/.19,2.)+pow((vP.y+.29)/.14,2.)))*face; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.36,.28),bl*.30);
         float nz=exp(-(pow(vP.x/.13,2.)+pow((vP.y+.19)/.09,2.)))*face; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.27,.17),nz*.20);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.33,.2),smoothstep(.84,.95,ax)*.3);
         // lips: soft rose, full lower lip
         float lx=clamp(abs(vP.x)/(mW*1.04),0.,1.); float th=pow(1.-lx*lx,.55);
         float ul=(vP.y-md.y)/(.040*th+.004), ll=(md.z-vP.y)/(.052*th+.004); float lip=face*step(lx,.999)*( (vP.y>md.y?smoothstep(1.15,.75,ul):(vP.y<md.z?smoothstep(1.15,.72,ll):1.)));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.17,.14),lip*.78);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.27,.23),lip*.72);
         float seam=face*exp(-abs(vP.y-md.y)/.006)*step(lx,.995)*(1.-smoothstep(0.,.1,mO)); diffuseColor.rgb*=1.-.62*seam;
         float cn=exp(-(pow((abs(vP.x)-mW*1.05)/.022,2.)+pow((vP.y+.462-mS*.080)/.024,2.)))*face; diffuseColor.rgb*=1.-.32*cn;
         // brow ridge softness under eyebrows handled by geometry`,
@@ -106,8 +106,8 @@ class Auni {
         float h(float n){return fract(sin(n*127.1)*43758.5);}
         void main(){ vec3 d=normalize(vec3(sin(look.x),sin(look.y),1.)); vec3 r=normalize(cross(vec3(0,1,0),d)),u=cross(d,r); vec2 q=vec2(dot(vP,r),dot(vP,u)); float a=length(q); if(vP.z<0.)a=1.5;
           vec3 c=mix(vec3(.93,.90,.88),vec3(.80,.66,.62),smoothstep(.62,1.,abs(vP.x))*.7);
-          float R=.575; float an=atan(q.y,q.x); float fib=.5+.5*sin(an*34.+3.*sin(an*9.)); float t=a/R;
-          vec3 ir=mix(vec3(.045,.016,.009),vec3(.27,.115,.045),smoothstep(-.35,.95,-q.y/R)); ir*=.72+.45*fib*smoothstep(.45,.8,t); ir=mix(ir,vec3(.50,.25,.10),.55*exp(-pow((q.y+R*.62)/.15,2.)-pow(q.x/.30,2.)));
+          float R=.71; float an=atan(q.y,q.x); float fib=.5+.5*sin(an*34.+3.*sin(an*9.)); float t=a/R;
+          vec3 ir=mix(vec3(.022,.010,.007),vec3(.105,.045,.022),smoothstep(-.35,.95,-q.y/R)); ir*=.72+.45*fib*smoothstep(.45,.8,t); ir=mix(ir,vec3(.20,.09,.04),.5*exp(-pow((q.y+R*.62)/.15,2.)-pow(q.x/.30,2.)));
           ir=mix(vec3(.008,.005,.005),ir,smoothstep(.43,.52,t)); ir=mix(ir,vec3(.02,.008,.006),smoothstep(.80,1.,t));
           c=mix(ir,c,smoothstep(R-.018,R+.025,a));
           c*=1.-.62*smoothstep(.20,.86,vP.y+.04)-.12*smoothstep(-.5,-.9,vP.y);
@@ -118,24 +118,24 @@ class Auni {
           #include <colorspace_fragment>
         }` });
     this.look = eyeMat.uniforms.look;
-    const R = .262, lidM = mat({ color: SKIN, rough: .5, sss: 1, ao: false, env: .75, side: THREE.DoubleSide, fcolor: 'diffuseColor.rgb*=.93;' }), lashM = new THREE.MeshStandardMaterial({ color: '#120b0a', roughness: .5 });
+    const R = .252, lidM = mat({ color: SKIN, rough: .5, sss: 1, ao: false, env: .75, side: THREE.DoubleSide, fcolor: 'diffuseColor.rgb*=.93;' }), lashM = new THREE.MeshStandardMaterial({ color: '#120b0a', roughness: .5 });
     for (const s of [-1, 1]) {
-      const g = new THREE.Group(); g.position.set(s * .345, .03, .625); g.rotation.y = s * .20; g.scale.set(1, 1.06, .96); head.add(g);
+      const g = new THREE.Group(); g.position.set(s * .350, -.045, .632); g.rotation.y = s * .20; g.scale.set(1.06, .98, .96); head.add(g);
       const e = add(new THREE.SphereGeometry(R, 48, 32), eyeMat, g, false); e.rotation.y = -s * .20;
       const lidG = new THREE.SphereGeometry(R * 1.055, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2); const lid = new THREE.Group(); g.add(lid); add(lidG, lidM, lid, false);
       // lash line: thick tapered rim + a few outer lashes, moving with the lid
       const pts = []; for (let i = 0; i <= 28; i++) { const a = Math.PI * (.03 + .94 * i / 28); pts.push(V(Math.cos(a) * R * 1.066, 0, Math.sin(a) * R * 1.066)); }
-      add(taper(new THREE.CatmullRomCurve3(pts), 28, k => .006 + .011 * Math.sin(k * Math.PI) ** .6), lashM, lid, false);
-      for (let i = 0; i < 6; i++) { const a = (s > 0 ? 0 : Math.PI) + s * (.50 + i * .17), b = V(Math.cos(a) * R * 1.07, 0, Math.sin(a) * R * 1.07), o = b.clone().normalize(); const L = .082 - i * .008; add(taper(new THREE.QuadraticBezierCurve3(b, b.clone().addScaledVector(o, L * .7).add(V(s * .01, -.004, 0)), b.clone().addScaledVector(o, L).add(V(s * .035, L * .55, 0))), 8, k => .0085 * (1 - k) + .0012), lashM, lid, false); }
+      add(taper(new THREE.CatmullRomCurve3(pts), 28, k => .004 + .008 * Math.sin(k * Math.PI) ** .6), lashM, lid, false);
+      for (let i = 0; i < 6; i++) { const a = (s > 0 ? 0 : Math.PI) + s * (.50 + i * .17), b = V(Math.cos(a) * R * 1.07, 0, Math.sin(a) * R * 1.07), o = b.clone().normalize(); const L = .040 - i * .004; add(taper(new THREE.QuadraticBezierCurve3(b, b.clone().addScaledVector(o, L * .7).add(V(s * .01, -.004, 0)), b.clone().addScaledVector(o, L).add(V(s * .035, L * .55, 0))), 8, k => .0055 * (1 - k) + .001), lashM, lid, false); }
       const low = new THREE.Group(); g.add(low); const lo = add(lidG, lidM, low, false); lo.rotation.x = Math.PI;
       this.eyes.push(e); this.lids.push(lid); this.lowLids.push(low);
-      const bp = []; for (let i = 0; i <= 10; i++) { const k = i / 10; const bx = s * (.17 + .39 * k), by = .405 + .075 * Math.sin(k * Math.PI * .80 + .1) - .045 * k * k; bp.push(V(bx, by, this.surfZ(bx, by) + .008)); }
-      const brow = add(taper(new THREE.CatmullRomCurve3(bp), 24, k => .010 + .013 * Math.sin(Math.min(1, k * 1.25 + .12) * Math.PI * .72) * (1 - k * .55), .62), new THREE.MeshStandardMaterial({ color: '#2a1812', roughness: .85 }), head, false); this.brows.push(brow);
+      const bp = []; for (let i = 0; i <= 10; i++) { const k = i / 10; const bx = s * (.17 + .39 * k), by = .285 + .055 * Math.sin(k * Math.PI * .85 + .1) - .05 * k * k; bp.push(V(bx, by, this.surfZ(bx, by) + .008)); }
+      const brow = add(taper(new THREE.CatmullRomCurve3(bp), 24, k => .007 + .011 * Math.sin(Math.min(1, k * 1.25 + .12) * Math.PI * .72) * (1 - k * .55), .62), new THREE.MeshStandardMaterial({ color: '#7a523c', roughness: .95 }), head, false); this.brows.push(brow);
     }
 
     // ---- hair
     const swayV = `{ float sw=${'SW'}; transformed.x+=sw*(sway.x+.018*sin(tm*1.7+position.y*3.+position.z*2.)); transformed.z+=sw*(sway.z+.010*sin(tm*1.3+position.x*4.)); transformed.y+=sw*sway.y; }`;
-    add(geo('haircap'), mat({ color: '#1e120d', rough: .9, env: .1, fend: 'outgoingLight-=totalSpecular*.8;' }), head);
+    add(geo('haircap'), mat({ color: '#2a1812', rough: .9, env: .1, fend: 'outgoingLight-=totalSpecular*.8;' }), head);
     this.hair = add(geo('hair'), mat({
       color: HAIR, rough: .48, env: .55, side: THREE.DoubleSide, uniforms: U,
       vhead: 'attribute vec3 uvs;attribute float sway_;varying vec3 vU;uniform vec3 sway;uniform float tm;'.replace('float sway_', 'float swayA'), vbody: 'vU=uvs;' + swayV.replace('SW', 'swayA'),
@@ -158,8 +158,11 @@ class Auni {
     };
     const cloth = `float wv=vn(vP*vec3(150.,150.,150.)),w2=vn(vP*vec3(60.,190.,60.)); diffuseColor.rgb*=.93+.13*mix(wv,w2,.5);`;
     const bump = `{float hh=vn(vP*130.);vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-.0016*sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2));}`;
-    const shirtM = mat({ color: '#efc8b0', rough: .92, env: .7, fcolor: cloth, fnormal: bump });
-    skin(geo('shirt'), shirtM, [chest, sl, sr], true); skin(geo('collar'), mat({ color: '#f6dcc9', rough: .9, env: .7, fcolor: cloth, fnormal: bump }), [chest, sl, sr], true);
+    const shirtM = mat({ color: '#f8e0cb', rough: .92, env: .7, fcolor: cloth + `
+      if(vP.z>0.){ vec2 e=(vP.xy-vec2(.27,-1.80))/.085; float r=length(e),an=atan(e.y,e.x); float pet=.62+.38*abs(cos(an*2.5+.8)); float th2=.88+.12*sin((e.x+e.y)*26.);
+        float stem=smoothstep(.10,.05,abs(e.x-.10*sin(e.y*2.)))*step(-2.1,e.y)*step(e.y,-.6); vec2 lf=(e-vec2(.32,-1.45))*mat2(.8,.6,-.6,.8); stem=max(stem,smoothstep(1.,.8,length(lf/vec2(.36,.15))));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.50,.20)*th2,stem); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.90,.40,.44)*th2,smoothstep(pet+.05,pet-.03,r)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.72,.68)*th2,smoothstep(pet-.12,pet-.22,r)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.66,.14)*th2,smoothstep(.30,.24,r)); }`, fnormal: bump });
+    skin(geo('shirt'), shirtM, [chest, sl, sr], true); skin(geo('collar'), mat({ color: '#f8e8dc', rough: .9, env: .7, fcolor: cloth, fnormal: bump }), [chest, sl, sr], true);
     this.neck = add(geo('neck'), skinMat({}), body);
     // ---- arms
     this.arms = [1, -1].map((s, i) => {
@@ -206,8 +209,8 @@ class Auni {
   }
   face({ blink = 0, open = 0, wide = .2, smile = .6, pucker = 0, lookX = 0, lookY = 0, brow = 0, squint = 0, t = 0 }) {
     const U = this.U; U.mW.value = wide; U.mO.value = open; U.mS.value = smile; U.mP.value = pucker; U.sm.value = clamp(smile * .8 + squint * .5, 0, 1.2); U.tm.value = t; this.look.value.set(lookX, lookY);
-    this.teeth.visible = this.tongue.visible = open > .05; this.teeth.position.y = -.452 + open * .035 + smile * .004; this.teeth.scale.x = clamp(wide / .22, .5, 1.15); this.tongue.position.y = -.60 - open * .075;
-    for (const i of [0, 1]) { this.lids[i].rotation.x = -.62 + lookY * -.25 + blink * 1.02 + squint * .08; this.lids[i].rotation.z = (i ? -1 : 1) * .07 * (1 - blink); this.lowLids[i].rotation.x = .80 - blink * .28 - squint * .22; this.brows[i].position.y = brow * .055 - blink * .012; this.brows[i].rotation.z = 0; }
+    this.teeth.visible = this.tongue.visible = open > .05; this.teeth.position.y = -.470 + open * .035 + smile * .004; this.teeth.scale.x = clamp(wide / .22, .5, 1.15); this.tongue.position.y = -.60 - open * .075;
+    for (const i of [0, 1]) { this.lids[i].rotation.x = -.65 + lookY * -.25 + blink * 1.05 + squint * .08; this.lids[i].rotation.z = (i ? -1 : 1) * .07 * (1 - blink); this.lowLids[i].rotation.x = .80 - blink * .28 - squint * .22; this.brows[i].position.y = brow * .055 - blink * .012; this.brows[i].rotation.z = 0; }
   }
 }
 

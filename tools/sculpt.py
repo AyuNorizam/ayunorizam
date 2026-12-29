@@ -22,15 +22,15 @@ def torus(p,c,R,r,ax,sq=(1,1)):
 # ---------- shapes
 def head(p):
     m=mir(p)
-    d=ell(p,(0,.17,-.07),(.93,.93,.95)); d=su(d,ell(p,(0,-.27,.13),(.755,.635,.75)),.28)
-    d=su(d,sph(m,(.405,-.34,.45),.325),.2); d=su(d,ell(p,(0,-.71,.45),(.2,.15,.18)),.24)
+    d=ell(p,(0,.17,-.07),(.93,.93,.95)); d=su(d,ell(p,(0,-.28,.14),(.68,.60,.72)),.34)
+    d=su(d,sph(m,(.41,-.29,.42),.335),.2); d=su(d,ell(p,(0,-.75,.50),(.17,.13,.17)),.26)
     d=su(d,ell(p,(0,.32,.55),(.6,.4,.33)),.25)
-    d=ss(d,ell(m,(.355,.02,1.02),(.27,.21,.2)),.16)              # eye sockets
+    d=ss(d,ell(m,(.355,-.05,1.05),(.25,.17,.18)),.15)              # eye sockets
     d=su(d,ell(p,(0,-.02,.85),(.06,.18,.07)),.1)                  # low bridge
-    d=su(d,ell(p,(0,-.2,.94),(.092,.076,.09)),.07); d=su(d,ell(m,(.082,-.222,.905),(.052,.045,.055)),.04)
-    d=ss(d,ell(m,(.045,-.268,.955),(.022,.016,.03)),.02)          # nostrils
+    d=su(d,ell(p,(0,-.225,.935),(.085,.066,.085)),.07); d=su(d,ell(m,(.078,-.242,.90),(.050,.040,.052)),.04)
+    d=ss(d,ell(m,(.042,-.284,.95),(.020,.013,.028)),.02)          # nostrils
     d=su(d,ell(p,(0,-.44,.84),(.24,.13,.09)),.12)                 # muzzle
-    e=ell(m,(.93,-.09,-.06),(.075,.2,.13)); e=ss(e,ell(m,(1.0,-.08,-.01),(.06,.13,.08)),.04); d=su(d,e,.05)
+    e=ell(m,(.95,-.14,.02),(.085,.20,.135)); e=ss(e,ell(m,(1.02,-.12,.09),(.06,.13,.08)),.04); d=su(d,e,.05)
     return d
 def neck(p): return su(cap(p,(0,-.55,-.1),(0,-1.3,-.08),.27,.29),ell(p,(0,-1.5,-.03),(.52,.28,.31)),.22)
 ARM=A(np.cos(np.radians(45)),-np.sin(np.radians(45)),0); SH=A(.44,-1.42,-.03)
@@ -113,7 +113,7 @@ if __name__=='__main__':
         V,n,F=mesh(f,lo,hi,h); put(nm,position=V,normal=n,ao=ao(V,n,f),w=np.stack([1-sm(-.5,-.74,V[:,1]),sm(-.5,-.74,V[:,1])],-1),index=F)
     # ---------- hair
     def hairline(d):   # >0 : scalp covered with hair (d = unit direction from head centre)
-        x,y,z=d.T; front=y-(.80-.38*np.abs(x)**1.4); side=-(z-.30+.12*y)  # high rounded forehead, hair behind temples
+        x,y,z=d.T; front=y-(.74-.42*np.abs(x)**1.5); side=-(z-.16+.05*y)  # high rounded forehead, hair behind temples
         return np.maximum(np.minimum(front*1.2,9),side*1.3)-np.maximum(0,-(y+.62))*3
     HC=A(0,.05,-.05)
     def capf(p):
@@ -143,17 +143,17 @@ if __name__=='__main__':
         sway=sm(-.1,-1.2,path[:,1]); X,nn,u,s,q=tube(path,wid,thk,seed,sway)
         P.append(X);Nn.append(nn);U.append(u);Sw.append(s);Ao.append(np.full(len(X),shade)*np.clip(.75+.25*(s*0+1)*sm(-1.2,.2,X[:,1]),0,1));I.append(q[:,::-1]+base); base+=len(X)
     nrm=lambda d:d/ln(d)[...,None]
-    obs=lambda q:np.minimum(np.minimum(head(q),neck(q)),shirt(q))
+    obs=lambda q:np.minimum(np.minimum(head(q),neck(q)),shirt(q-A(0,.25,0)))
     def lock(side,u,layer,w,ln_,seed,wave):
         # u 0 = framing the face, 1 = centre back.  part line sits slightly to viewer-left
         pz=.60-.95*u; start=nrm(A(-.13+.02*side,1.0,pz)[None])[0]
-        th=np.radians(17-107*u); end=nrm(A(side*np.cos(th),-.22-.05*u,np.sin(th))[None])[0]
+        th=np.radians(9-99*u); end=nrm(A(side*np.cos(th),-.22-.05*u,np.sin(th))[None])[0]
         k=np.linspace(0,1,15)[:,None]; om=np.arccos(np.clip(start@end,-1,1)); d=(np.sin((1-k)*om)*start+np.sin(k*om)*end)/np.sin(om)
         lift=np.sin(k[:,0]*np.pi)*(.10*(1-u)+.04); d=nrm(d+np.outer(lift,A(0,0,-.35*(1-u))+A(0,.25,0)))
-        r=surf(d)+.035+.035*layer+.02*np.sin(k[:,0]*np.pi); p=HC+d*r[:,None]
+        r=surf(d)+.035+.035*layer+.06*np.sin(k[:,0]*np.pi)*(.4+u); p=HC+d*r[:,None]
         T=16; g=np.linspace(0,1,T+1)[1:]; e=p[-1]; o=nrm((e*A(1,0,1))[None])[0]; dn=e[1]-ln_
-        ph=side*2.2+u*7.5+(seed-.5)*1.5; sd=np.cross(o,[0,1,0]); 
-        c=.10*np.sin(g*np.pi)-.04*g**2+.17*sm(.66,1,g)
+        ph=side*2.2+u*7.5+(seed-.5)*2.6; sd=np.cross(o,[0,1,0]); 
+        c=.17*np.sin(g*np.pi)-.03*g**2+.13*sm(.66,1,g)
         q=e+np.outer(c+wave*.8*np.sin(g*10.+ph)*g,o)+np.outer(wave*1.25*np.sin(g*9.5+ph*1.3)*g**.7,sd)-np.outer(g*dn,A(0,1,0))
         path=np.vstack([p,q])
         for _ in range(4):
@@ -162,17 +162,17 @@ if __name__=='__main__':
         # resample smoothly
         s=np.concatenate([[0],np.cumsum(ln(np.diff(path,axis=0)))]); ts=np.linspace(0,s[-1],34); path=np.stack([np.interp(ts,s,path[:,i]) for i in range(3)],-1)
         for _ in range(2): path[1:-1]=.25*path[:-2]+.5*path[1:-1]+.25*path[2:]
-        v=np.linspace(0,1,34); wid=w*(.35+.65*sm(0,.25,v))*(1-.90*sm(.74,1,v)**1.3); return path,wid,wid*.40+.004
+        v=np.linspace(0,1,34); wid=w*(.35+.65*sm(0,.25,v))*(1-.94*sm(.62,1,v)**1.2); return path,wid,wid*.40+.004
     for side in(-1,1):
-        for layer,cnt,w in((0,24,.13),(1,21,.115),(2,17,.085)):
+        for layer,cnt,w in((0,24,.125),(1,24,.10),(2,30,.062)):
             for i in range(cnt):
                 u=np.clip((i+.5)/cnt+rng.normal(0,.015),0,1)
                 if layer==2: u=u**1.2
-                pth,wd,tk=lock(side,u,layer,w*rng.uniform(.85,1.2),-1.36-.10*u+rng.uniform(-.12,.12),rng.random(),rng.uniform(.10,.14)); add(pth,wd,tk,rng.random(),.72+.14*layer)
-    for i in range(46):  # flyaway wisps and baby hair
+                pth,wd,tk=lock(side,u,layer,w*rng.uniform(.85,1.2),-1.16-.10*u+rng.uniform(-.12,.12),rng.random(),rng.uniform(.13,.20)); add(pth,wd,tk,rng.random(),.72+.14*layer)
+    for i in range(90):  # flyaway wisps and baby hair
         side=rng.choice([-1,1]); u=rng.random()**1.5; pth,wd,tk=lock(side,u,2.3+rng.random(),.011,-1.15+rng.uniform(-.2,.35),rng.random(),rng.uniform(.06,.11)); add(pth,np.maximum(wd,.004),np.maximum(wd*.8,.004),rng.random(),1.)
-    for i in range(26):
-        x=rng.uniform(-.62,.62); y=.80-.38*abs(x)**1.4; d0=nrm(A(x,y+.06,np.sqrt(max(.02,1-x*x-y*y)))[None])[0]; g=np.linspace(0,1,12)[:,None]; sg=np.sign(x+.13)
-        d=nrm(d0+g*A(sg*rng.uniform(.10,.28),rng.uniform(-.10,.02),0)-g**2*A(0,rng.uniform(.0,.09),0)); r=surf(d)+.02+.05*np.sin(g[:,0]*2.6)*rng.uniform(.3,1); w=.008*(1-.7*g[:,0]); add(HC+d*r[:,None],w,w,rng.random(),1.)
+    for i in range(60):
+        x=rng.uniform(-.62,.62); y=.74-.42*abs(x)**1.5; d0=nrm(A(x,y+.06,np.sqrt(max(.02,1-x*x-y*y)))[None])[0]; g=np.linspace(0,1,12)[:,None]; sg=np.sign(x+.13)
+        d=nrm(d0+g*A(sg*rng.uniform(.10,.28),rng.uniform(-.10,.02),0)-g**2*A(0,rng.uniform(.0,.09),0)); r=surf(d)+.02+.05*np.sin(g[:,0]*2.6)*rng.uniform(.3,1); w=.011*(1-.75*g[:,0]); add(HC+d*r[:,None],w,w,rng.random(),1.)
     put('hair',position=np.vstack(P),normal=np.vstack(Nn),ao=np.concatenate(Ao),uvs=np.vstack(U),sway=np.concatenate(Sw),index=np.vstack(I))
     open(OUT+'/auni.bin','wb').write(b''.join(blob)); json.dump(M,open(OUT+'/auni.json','w')); print('MB',off/1e6)

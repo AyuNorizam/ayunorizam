@@ -1,4 +1,4 @@
-"""Original background music + sound effects, ducked under the voice.  music.py <assets>"""
+"""Original background music + sound effects, ducked under the voice.  music.py <assets> [--no-voice]  (--no-voice writes music_fx.wav for a separate voice-over)"""
 import sys,json,numpy as np,soundfile as sf
 from scipy.signal import butter,sosfilt,fftconvolve
 A=sys.argv[1]; T=json.load(open(A+'/timeline.json')); v,SR=sf.read(A+'/voice.wav',dtype='float32'); D=T['duration']; N=int((D+.3)*SR); rng=np.random.default_rng(3)
@@ -79,5 +79,5 @@ for t0,t1 in((S['end']['lines'][-3]['t']+.6,S['end']['lines'][-3]['t']+3.2),(S['
 ir=rng.normal(0,1,(int(.9*SR),2))*np.exp(-6.5*tt(.9))[:,None]; ir/=np.sqrt((ir**2).sum(0)); rv=lambda x,g:x+g*np.stack([fftconvolve(x[:,c],ir[:,c])[:N] for c in(0,1)],1)
 mus=rv(mus,.16); fx=rv(fx,.22); v=sosfilt(butter(2,110,'hp',fs=SR,output='sos'),v); v=v+.18*sosfilt(butter(1,[2500,6000],'bp',fs=SR,output='sos'),v); vs=np.stack([v,v],1); vs=vs+.05*np.stack([fftconvolve(v,ir[:,c])[:N] for c in(0,1)],1)
 e=np.abs(v); w=int(.25*SR); e=np.convolve(e,np.ones(w)/w,'same'); duck=1-.58*np.clip(e/.05,0,1)
-end=np.clip((D-np.arange(N)/SR)/1.6,0,1); mus*=(duck*end*np.minimum(1,np.arange(N)/SR/.3))[:,None]; rms=lambda x:np.sqrt((x**2).mean())
-m=vs*1.25+mus*(.050/rms(mus))+fx*.9; m=np.tanh(m*1.05)/np.tanh(1.05); m*=.89/np.abs(m).max(); sf.write(A+'/mix.wav',m[:int(D*SR)],SR); sp=e>.02; print('voice/music dB while speaking',20*np.log10(rms(vs[sp]*1.25)/rms((mus*(.050/rms(mus)))[sp])))
+end=np.clip((D-np.arange(N)/SR)/1.6,0,1); NV='--no-voice' in sys.argv; duck=np.ones(N) if NV else duck; mus*=(duck*end*np.minimum(1,np.arange(N)/SR/.3))[:,None]; rms=lambda x:np.sqrt((x**2).mean())
+m=vs*1.25+mus*(.050/rms(mus))+fx*.9; m=m-vs*1.25 if NV else m; m=m*(.75 if NV else 1); m=np.tanh(m*1.05)/np.tanh(1.05); m=m*min(1,.89/np.abs(m).max()) if NV else m*.89/np.abs(m).max(); sf.write(A+('/music_fx.wav' if NV else '/mix.wav'),m[:int(D*SR)],SR); sp=e>.02; print('voice/music dB while speaking',20*np.log10(rms(vs[sp]*1.25)/rms((mus*(.050/rms(mus)))[sp])))
